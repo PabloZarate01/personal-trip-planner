@@ -1,0 +1,81 @@
+[build-system]
+requires = ["hatchling>=1.26"]
+build-backend = "hatchling.build"
+
+[project]
+name = "personal-trip-planner"
+version = "0.1.0"
+description = "Offer scrapers, work-calendar tools and a local web app for the travel-planner-pro Claude skill."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.12"
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Operating System :: OS Independent",
+]
+dependencies = [
+    "fastapi>=0.163",
+    "holidays>=0.60",
+    "httpx>=0.28",
+    "jinja2>=3.1",
+    "markdown-it-py>=4.0",
+    "mdit-py-plugins>=0.7",
+    "pydantic>=2.12",
+    "pyyaml>=6.0",
+    "selectolax>=1.0",
+    "uvicorn>=0.54",
+]
+
+[project.optional-dependencies]
+# Only for sources that need JavaScript rendering. None do yet.
+browser = ["playwright>=1.49"]
+
+[project.scripts]
+trip-offers = "trip_offers.cli:main"
+trip-calendar = "trip_calendar.cli:main"
+trip-planner = "trip_app.cli:main"
+
+[dependency-groups]
+dev = [
+    "httpx2>=2.16",
+    "pytest>=9.0",
+    "respx>=0.23",
+    "ruff>=0.17",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["scripts/trip_offers", "scripts/trip_calendar", "scripts/trip_app"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["scripts", "tests"]
+
+[tool.ruff.lint]
+select = [
+    "E",   # pycodestyle errors
+    "W",   # pycodestyle warnings
+    "F",   # pyflakes
+    "I",   # isort
+    "B",   # flake8-bugbear
+    "UP",  # pyupgrade
+    "SIM", # flake8-simplify
+    "N",   # pep8-naming
+    "S",   # flake8-bandit
+    "PT",  # flake8-pytest-style
+    "DTZ", # flake8-datetimez
+    "RUF", # ruff-specific rules
+]
+# Deal titles use the en dash as a route separator; it is intentional in code and tests.
+allowed-confusables = ["–"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["scripts"]
+addopts = ["-ra", "--strict-markers", "--strict-config", "-m", "not network"]
+markers = ["network: hits the live network; skipped by default"]

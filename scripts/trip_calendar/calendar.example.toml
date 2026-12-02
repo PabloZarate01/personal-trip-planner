@@ -1,0 +1,41 @@
+# Work calendar for `trip-calendar`.
+#
+# This file describes where you work, so keep it out of any repository.
+# `trip-calendar path` prints where it is read from.
+
+# Days you never work. Use three-letter English names.
+weekend = ["sat", "sun"]
+
+# Vacation days you can still take. When set, `trip-calendar windows` never suggests
+# a window that needs more than this (or more than --max-vacation, if lower).
+# vacation_days = 10
+
+# Sources of days off. Add as many as apply, or none.
+
+# Your country's public holidays, built in (no network). country is a two-letter code
+# such as "US" or "MX". Optional: subdivision (a state, such as "CA"), language for the
+# names (such as "en_US" or "es"), and exclude, a list of names to drop because your
+# employer doesn't give them off (matched by substring, case-insensitive).
+[[sources]]
+type = "holidays"
+country = "US"
+# subdivision = "CA"
+# exclude = ["Columbus", "Veterans"]
+
+# In Mexico, the official days of rest (Ley Federal del Trabajo, art. 74):
+# [[sources]]
+# type = "holidays"
+# country = "MX"
+
+# All-day events from an .ics file, for example your company's holiday calendar or your
+# country's public holidays exported from your calendar app. A relative path is read
+# from the folder this file is in.
+# [[sources]]
+# type = "ics"
+# path = "company-holidays.ics"
+
+# Days off you add by hand. `end` is optional and inclusive.
+# [[days_off]]
+# date = 2027-12-24
+# end = 2027-12-31
+# name = "Year-end closure"

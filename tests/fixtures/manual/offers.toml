@@ -1,0 +1,30 @@
+# Hand-written: covers single and range dates, several fares, a link and defaults.
+
+[[offers]]
+origin = "GDL"
+destination = "NRT"
+carrier = "Example Air"
+price = 24500
+currency = "mxn"
+label = "Economy"
+depart = 2027-04-22
+return = 2027-04-28
+link = "https://www.example.com/gdl-nrt"
+checked = 2026-11-16
+
+[[offers]]
+id = "gdl-tyo-flexible"
+title = "Guadalajara to Tokyo, flexible dates"
+origin = "Guadalajara"
+destination = "Tokyo"
+depart = [2027-04-20, 2027-04-23]
+return = [2027-04-27, 2027-04-30]
+currency = "USD"
+fares = [{ price = 1210, label = "Basic" }, { price = "1,380", label = "Classic" }]
+
+[[offers]]
+origin = "MEX"
+destination = "HND"
+price = 21000
+currency = "MXN"
+depart = 2027-04-22

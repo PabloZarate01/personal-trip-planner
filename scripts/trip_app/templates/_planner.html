@@ -1,0 +1,161 @@
+{% set query = "year=" ~ year ~ "&max_vacation=" ~ max_vacation ~ "&min_days=" ~ min_days %}
+<div id="view" class="planner">
+  <dl class="stats">
+    <div class="stat">
+      <dt>Days off on work days</dt>
+      <dd>{{ summary.weekday_days_off }}</dd>
+    </div>
+    <div class="stat">
+      <dt>Trip windows</dt>
+      <dd>{{ summary.windows }}</dd>
+    </div>
+    <div class="stat">
+      <dt>Without vacation days</dt>
+      <dd>{{ summary.free_windows }}</dd>
+    </div>
+    <div class="stat">
+      <dt>Longest window</dt>
+      <dd>{% if summary.longest %}{{ summary.longest.days }} <small>days</small>{% else %}–{% endif %}</dd>
+    </div>
+    {% if vacation_days is not none %}
+    <div class="stat">
+      <dt>Vacation days left</dt>
+      <dd>{{ vacation_days }}</dd>
+    </div>
+    {% endif %}
+    {% if trips %}
+    <div class="stat">
+      <dt>Vacation planned in trips</dt>
+      <dd>{{ planned_vacation }}{% if vacation_days is not none %} <small>of {{ vacation_days }}</small>{% endif %}</dd>
+    </div>
+    {% endif %}
+  </dl>
+
+  <div class="layout">
+    <div class="months">
+      {% for month in months %}
+      <section class="month" aria-labelledby="m-{{ month.month }}">
+        <h3 id="m-{{ month.month }}">{{ month.name }}</h3>
+        <table>
+          <thead>
+            <tr>
+              {% for label in ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"] %}
+              <th scope="col" {% if loop.index0 in weekend %}class="weekend"{% endif %}>{{ label }}</th>
+              {% endfor %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for week in month.weeks %}
+            <tr>
+              {% for cell in week %}
+              {% if cell %}
+              <td class="day {{ cell.classes }}" title="{{ cell.label }}"><span aria-label="{{ cell.label }}">{{ cell.day.day }}</span></td>
+              {% else %}
+              <td class="pad"></td>
+              {% endif %}
+              {% endfor %}
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </section>
+      {% endfor %}
+    </div>
+
+    <aside class="side">
+      {% if selected %}
+      <section class="card detail" aria-live="polite">
+        <div class="detail-head">
+          <h2>{{ selected | range_label }}</h2>
+          <a class="close" href="/calendar?{{ query }}" hx-get="/calendar?{{ query }}" aria-label="Clear selection">×</a>
+        </div>
+        <p class="detail-length">{{ selected.days }} days</p>
+        <dl class="facts">
+          <dt>Vacation to request</dt>
+          <dd>{% if selected.vacation_dates %}<strong class="tag vacation">{{ selected.vacation_days }}</strong> {{ selected.vacation_dates | dates }}{% else %}<strong class="tag free">None</strong>{% endif %}</dd>
+          {% if selected.days_off %}
+          <dt>Days off</dt>
+          <dd>{{ selected | holidays }}</dd>
+          {% endif %}
+        </dl>
+        <details class="prompt">
+          <summary>Plan it with Claude</summary>
+          <p class="muted">Paste this into Claude with the travel-planner-pro skill installed.</p>
+          <textarea readonly rows="7">{{ prompt }}</textarea>
+          <button type="button" class="button" onclick="navigator.clipboard.writeText(this.previousElementSibling.value).then(() => { this.textContent = 'Copied'; })">Copy</button>
+        </details>
+      </section>
+      {% endif %}
+
+      {% if trips %}
+      <section class="card">
+        <h2>Your trips in {{ year }}</h2>
+        <ol class="windows trips-planned">
+          {% for trip in trips %}
+          <li>
+            <a href="/trips/{{ trip.slug | urlencode }}">
+              <span class="window-dates"><span class="trip-mark" aria-hidden="true"></span>{{ trip.title }}</span>
+              <span class="window-meta">
+                <span>{{ trip.start | date_range(trip.end) }}</span>
+                <span>{{ trip.days }} days</span>
+                {% if trip.vacation_days %}<span class="tag vacation">{{ trip.vacation_days }} vacation</span>{% endif %}
+              </span>
+              {% if trip.vacation_dates %}<span class="window-holidays">Vacation: {{ trip.vacation_dates | dates }}</span>{% endif %}
+              {% if trip.already_off %}<span class="trip-check">Already a day off: {{ trip.already_off | dates }}</span>{% endif %}
+              {% if trip.uncovered %}<span class="trip-check">Work days not marked as vacation: {{ trip.uncovered | dates }}</span>{% endif %}
+            </a>
+          </li>
+          {% endfor %}
+        </ol>
+      </section>
+      {% endif %}
+
+      <section class="card">
+        <h2>Trip windows</h2>
+        {% if windows %}
+        <ol class="windows">
+          {% for window in windows %}
+          {% set key = window | window_key %}
+          {% set href = "/calendar?" ~ query ~ "&w=" ~ key %}
+          <li>
+            <a href="{{ href }}" hx-get="{{ href }}" {% if selected and (selected | window_key) == key %}aria-current="true"{% endif %}>
+              <span class="window-dates">{{ window | range_label }}</span>
+              <span class="window-meta">
+                <span>{{ window.days }} days</span>
+                {% if window.vacation_days %}
+                <span class="tag vacation">{{ window.vacation_days }} vacation</span>
+                {% else %}
+                <span class="tag free">No vacation</span>
+                {% endif %}
+              </span>
+              {% if window.days_off %}<span class="window-holidays">{{ window | holidays }}</span>{% endif %}
+            </a>
+          </li>
+          {% endfor %}
+        </ol>
+        {% else %}
+        <p class="muted">No windows with these settings. Allow more vacation days or a shorter trip, or add days off to your calendar config.</p>
+        {% endif %}
+      </section>
+
+      <section class="card legend" aria-label="Legend">
+        <h2>Legend</h2>
+        <ul>
+          <li><span class="swatch off"></span>Day off</li>
+          <li><span class="swatch free"></span>Window without vacation days</li>
+          <li><span class="swatch selected"></span>Selected window</li>
+          <li><span class="swatch vacation"></span>Vacation day to request</li>
+          {% if trips %}
+          <li><span class="swatch trip"></span>Planned trip</li>
+          <li><span class="swatch requested"></span>Vacation day planned for a trip</li>
+          {% endif %}
+        </ul>
+      </section>
+    </aside>
+  </div>
+
+  <p class="credits">
+    {% for credit in credits %}{{ credit }}<br>{% endfor %}
+    {{ reminder }}
+  </p>
+</div>

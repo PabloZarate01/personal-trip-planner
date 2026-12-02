@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Set up your calendar · Trip planner{% endblock %}
+{% block content %}
+<div id="view">
+<section class="card narrow">
+  <h1>Set up your work calendar</h1>
+  <p>The calendar needs a config file that says which days you don't work. It describes where
+    you work, so it lives on your computer, outside the repository:</p>
+  <p><code>{{ path }}</code></p>
+  <form method="post" action="/calendar/init">
+    <button class="button" type="submit">Create a starting config</button>
+  </form>
+  <p class="muted">Then open the file and set your weekend days, how many vacation days you have, and
+    where your days off come from: your country's public holidays (US by default; Mexico and
+    others work too), an <code>.ics</code> export of
+    your company's calendar, or dates you type in. Reload this page when you're done.</p>
+</section>
+</div>
+{% endblock %}

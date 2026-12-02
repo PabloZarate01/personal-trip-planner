@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} · Trip planner{% endblock %}
+{% block content %}
+<div id="view">
+  <section class="card narrow error">
+    <h1>{{ title }}</h1>
+    <p>{{ message }}</p>
+    {% if path %}<p class="muted">Config file: <code>{{ path }}</code></p>{% endif %}
+    <p><a class="button" href="{{ back or request.url.path }}">{{ "Go back" if back else "Try again" }}</a></p>
+  </section>
+</div>
+{% endblock %}

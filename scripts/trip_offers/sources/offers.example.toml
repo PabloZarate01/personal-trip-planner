@@ -1,0 +1,31 @@
+# Offers you checked yourself, for routes the automated sources don't cover.
+# This file is personal: it stays outside the repository (see `trip-offers manual path`).
+#
+# Copy a block, remove the leading "# ", and fill it in. Keep prices current: change the
+# price and `checked` when you look again; the app keeps the old price as history.
+#
+# Fields:
+#   origin, destination  required; airport codes or city names (GDL, Tokyo, Narita...)
+#   price, currency      required; currency is a three-letter code (MXN, USD, JPY...)
+#   depart, return       a date, or [first, last] when the fare covers a range of days
+#   carrier, label       optional; label is the fare type (Economy, Basic...)
+#   link                 optional; the page where you saw the fare
+#   checked              optional; when you checked the price
+#   id                   optional; a stable name, needed only if two offers would clash
+#   trip_type            optional; roundtrip or one-way (default: roundtrip if return is set)
+#   title, notes         optional
+#
+# Several fares for one offer:
+#   fares = [{ price = 18200, label = "Basic" }, { price = 21900, label = "Classic" }]
+
+# [[offers]]
+# origin = "MEX"
+# destination = "MAD"
+# carrier = "Example Air"
+# price = 18200
+# currency = "MXN"
+# label = "Economy"
+# depart = 2027-05-10
+# return = 2027-05-20
+# link = "https://www.example.com/fare"
+# checked = 2026-11-16

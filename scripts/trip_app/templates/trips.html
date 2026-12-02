@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Trips · Trip planner{% endblock %}
+{% block content %}
+<div id="view">
+<section class="page-head">
+  <div>
+    <h1>Trips</h1>
+    <p class="muted">Plans the skill saved to <code>{{ folder }}</code> · <a href="/trips/settings">change</a></p>
+  </div>
+</section>
+
+{% if not trips %}
+<section class="card empty">
+  <h2>No trips yet</h2>
+  <p class="muted">Ask Claude to plan one with the travel-planner-pro skill and let it save to this folder.
+    Each trip becomes a folder like <code>2027-04-lisbon/</code> and shows up here.
+    The <a href="/calendar">calendar</a> suggests dates and gives you a request to paste.</p>
+</section>
+{% else %}
+
+{% if deadlines %}
+<section class="card deadlines">
+  <h2>Reservations to act on</h2>
+  <ol>
+    {% for deadline in deadlines %}
+    {% set days = (deadline.day - today).days %}
+    <li class="{{ 'overdue' if days < 0 else ('soon' if days <= 7 else '') }}">
+      <span class="when">
+        <strong>{{ deadline.day | short_date }}</strong>
+        <small>{% if days < 0 %}{{ -days }} day{{ "s" if days != -1 }} late{% elif days == 0 %}today{% elif days == 1 %}tomorrow{% else %}in {{ days }} days{% endif %}</small>
+      </span>
+      <span class="what">{{ deadline.reservation.item }} <span class="muted">· {{ deadline.reservation.status }}</span></span>
+      <a class="trip-link" href="/trips/{{ deadline.trip.slug | urlencode }}/reservations">{{ deadline.trip.title }}</a>
+    </li>
+    {% endfor %}
+  </ol>
+</section>
+{% endif %}
+
+{% for label, group in groups %}
+<section class="trip-group">
+  <h2>{{ label }}</h2>
+  <ul class="trip-cards">
+    {% for trip in group %}
+    <li>
+      <a class="trip-card" href="/trips/{{ trip.slug | urlencode }}">
+        <span class="trip-top">
+          <span class="trip-title">{{ trip.title }}</span>
+          {% if trip.status %}<span class="tag status-{{ trip.status }}">{{ trip.status | capitalize }}</span>{% endif %}
+        </span>
+        {% if trip.destination and trip.destination != trip.title %}<span class="trip-dest">{{ trip.destination }}</span>{% endif %}
+        <span class="trip-facts">
+          {% if trip.start %}<span>{{ trip.start | date_range(trip.end) }}</span>{% endif %}
+          {% if trip.days %}<span>{{ trip.days }} days</span>{% endif %}
+          {% if trip.travelers %}<span>{{ trip.travelers }} traveler{{ "s" if trip.travelers != 1 }}</span>{% endif %}
+          {% if trip.budget_total is not none %}<span>{{ trip.budget_total | money(trip.currency) }} budget</span>{% endif %}
+        </span>
+        {% set open = trip.reservations | selectattr("open") | list %}
+        <span class="trip-bottom">
+          {% if trip.phase(today) == "upcoming" %}{% set until = (trip.start - today).days %}<span class="countdown">{{ "Tomorrow" if until == 1 else "In " ~ until ~ " days" }}</span>{% endif %}
+          {% if trip.phase(today) == "ongoing" %}<span class="countdown">Now</span>{% endif %}
+          {% if open %}<span>{{ open | length }} open reservation{{ "s" if open | length != 1 }}</span>{% endif %}
+          {% if trip.warnings %}<span class="warn" title="{{ trip.warnings | join(' ') }}">⚠ Check notes</span>{% endif %}
+        </span>
+      </a>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endfor %}
+{% endif %}
+</div>
+{% endblock %}

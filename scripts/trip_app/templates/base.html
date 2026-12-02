@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Trip planner{% endblock %}</title>
+  <meta name="htmx-config" content='{"responseHandling": [{"code": "204", "swap": false}, {"code": ".*", "swap": true}]}'>
+  <link rel="stylesheet" href="{{ url_for('static', path='app.css').path }}?v={{ asset_version }}">
+  <script src="{{ url_for('static', path='vendor/htmx-2.0.11.min.js').path }}" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/">
+      <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22"><path d="M2.5 19h19M4 15.5l15.2-6.3a1.9 1.9 0 0 1 2.5 1 1.9 1.9 0 0 1-1 2.5L8 17.8 3.2 14.6l1.6-.7 3 1.2 3-1.3L6.5 8.5l1.9-.8 6.1 4.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Trip planner
+    </a>
+    <nav aria-label="Sections">
+      <a href="/calendar" {% if request.url.path.startswith('/calendar') %}aria-current="page"{% endif %}>Calendar</a>
+      <a href="/offers" {% if request.url.path.startswith('/offers') %}aria-current="page"{% endif %}>Offers</a>
+      <a href="/trips" {% if request.url.path.startswith('/trips') %}aria-current="page"{% endif %}>Trips</a>
+    </nav>
+  </header>
+  <main id="main" hx-target="#view" hx-select="#view" hx-swap="outerHTML" hx-push-url="true" hx-indicator="#view">
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="footer">
+    Runs on this computer only. Your data stays in your config folder and your notes; the app
+    contacts only the data sources you configure. · v{{ version }}
+  </footer>
+</body>
+</html>

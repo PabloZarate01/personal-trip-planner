@@ -1,0 +1,75 @@
+{# One saved offer. Needs: saved, exchange, link_targets, trip_titles, linked; optional back. #}
+{% set offer = saved.offer %}
+{% set lowest = saved.lowest %}
+{% set converted = lowest | convert(exchange) if lowest else none %}
+{% set linked_here = linked.get(saved.id, []) %}
+{% set deal_id = "deal-" ~ saved.id %}
+<li class="deal" id="{{ deal_id }}">
+  <div class="deal-main">
+    {% if offer.origin or offer.destination %}
+    <p class="route">
+      <span>{{ offer.origin or "?" }}</span>
+      <span class="arrow" title="{{ 'Valid in both directions' if offer.both_directions else 'One direction' }}">{{ "⇄" if offer.both_directions else "→" }}</span>
+      <span>{{ offer.destination or "?" }}</span>
+    </p>
+    {% else %}
+    <p class="route">{{ offer.title }}</p>
+    {% endif %}
+    <p class="deal-sub">
+      {% if offer.carrier %}<span>{{ offer.carrier }}</span>{% endif %}
+      {% if offer.trip_type %}<span>{{ offer.trip_type | replace("-", " ") | capitalize }}</span>{% endif %}
+      {% if offer.source == "manual" %}<span>Checked by hand{% if offer.published_on %} {{ offer.published_on | short_date }}{% endif %}</span>
+      {% elif offer.published_on %}<span>Published {{ offer.published_on | short_date }}</span>{% endif %}
+      <span>First seen {{ saved.first_seen | ago }}</span>
+    </p>
+    {% if offer.depart_window or offer.return_window %}
+    <p class="deal-dates">
+      {% if offer.depart_window %}<span>Depart {{ offer.depart_window.start | date_range(offer.depart_window.end) }}</span>{% endif %}
+      {% if offer.return_window %}<span>Return {{ offer.return_window.start | date_range(offer.return_window.end) }}</span>{% endif %}
+    </p>
+    {% endif %}
+    {% if offer.fares | length > 1 %}
+    <p class="fares">
+      {% for fare in offer.fares %}<span>{{ fare.amount | money(fare.currency) }}{% if fare.label %} {{ fare.label }}{% endif %}</span>{% endfor %}
+    </p>
+    {% endif %}
+    {% if linked_here or link_targets %}
+    <div class="deal-trips">
+      {% for slug in linked_here %}
+      <form method="post" action="/offers/{{ saved.id }}/unlink" class="trip-chip"
+            hx-post="/offers/{{ saved.id }}/unlink" hx-target="#{{ deal_id }}" hx-select="#{{ deal_id }}" hx-push-url="false">
+        <input type="hidden" name="trip" value="{{ slug }}">
+        <input type="hidden" name="back" value="{{ back or '/offers' }}">
+        <a href="/trips/{{ slug | urlencode }}">{{ trip_titles.get(slug, slug) }}</a>
+        <button type="submit" aria-label="Unlink from {{ trip_titles.get(slug, slug) }}">×</button>
+      </form>
+      {% endfor %}
+      {% set available = link_targets | rejectattr("slug", "in", linked_here) | list %}
+      {% if available %}
+      <form method="post" action="/offers/{{ saved.id }}/link" class="link-form"
+            hx-post="/offers/{{ saved.id }}/link" hx-target="#{{ deal_id }}" hx-select="#{{ deal_id }}" hx-push-url="false">
+        <input type="hidden" name="back" value="{{ back or '/offers' }}">
+        <select name="trip" aria-label="Trip to link this offer to">
+          {% for target in available %}<option value="{{ target.slug }}">{{ target.title }}</option>{% endfor %}
+        </select>
+        <button type="submit" class="button">Link to trip</button>
+      </form>
+      {% endif %}
+    </div>
+    {% endif %}
+  </div>
+  <div class="deal-side">
+    {% if lowest %}
+    <p class="price">{{ lowest.amount | money(lowest.currency) }}<small>{{ lowest.currency }}</small></p>
+    {% if converted and converted.currency != lowest.currency %}
+    <p class="converted" title="At {{ exchange.rates[lowest.currency] }} {{ exchange.target }} per {{ lowest.currency }}{% if exchange.as_of %}, rate checked {{ exchange.as_of | short_date }}, {{ exchange.as_of.year }}{% endif %}">≈ {{ converted.amount | money(converted.currency) }} {{ converted.currency }}</p>
+    {% endif %}
+    {% else %}
+    <p class="price muted">No price</p>
+    {% endif %}
+    {% if saved.price_change %}
+    <p class="tag {{ 'free' if saved.price_change == 'down' else 'vacation' }}">{{ "↓" if saved.price_change == "down" else "↑" }} was {{ saved.previous_lowest.amount | money(saved.previous_lowest.currency) }}</p>
+    {% endif %}
+    {% if offer.view_url %}<a class="button" href="{{ offer.view_url }}" target="_blank" rel="noopener noreferrer">View deal ↗</a>{% endif %}
+  </div>
+</li>

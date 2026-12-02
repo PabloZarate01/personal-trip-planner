@@ -1,0 +1,24 @@
+<div id="fetch-status" role="status" aria-live="polite"
+     class="fetch-status {{ fetch.status if fetch else ('error' if error else 'idle') }}"
+     {% if fetch and fetch.running %}
+     hx-get="/offers/fetches/{{ fetch.id }}" hx-trigger="load delay:1s" hx-target="this"
+     hx-select="#fetch-status" hx-swap="outerHTML" hx-push-url="false" hx-indicator="this"
+     {% endif %}>
+  {% if error %}
+  <span class="dot"></span><span>{{ error }}</span>
+  {% elif not fetch %}
+  <span class="dot"></span><span class="muted">Nothing fetched yet.</span>
+  {% elif fetch.running %}
+  <span class="spinner" aria-hidden="true"></span>
+  <span>Fetching <strong>{{ fetch.source }}</strong>, {{ fetch.pages }} page{{ "s" if fetch.pages != 1 }}… started {{ fetch.started_at | ago }}</span>
+  {% elif fetch.status == "ok" %}
+  <span class="dot"></span>
+  <span>Found <strong>{{ fetch.offer_count }}</strong> offers on <strong>{{ fetch.source }}</strong> {{ fetch.finished_at | ago }}.</span>
+  {% elif fetch.status == "refused" %}
+  <span class="dot"></span>
+  <span><strong>{{ fetch.source }}</strong> refused the request, so nothing was fetched: {{ fetch.message }}</span>
+  {% else %}
+  <span class="dot"></span>
+  <span>The last fetch from <strong>{{ fetch.source }}</strong> failed: {{ fetch.message }}</span>
+  {% endif %}
+</div>

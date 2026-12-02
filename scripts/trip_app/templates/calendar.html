@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Calendar {{ year }} · Trip planner{% endblock %}
+{% block content %}
+<section class="page-head">
+  <div>
+    <h1>Work calendar</h1>
+    <p class="muted">Your days off and the trip windows around them. Pick a window to see what to request.</p>
+  </div>
+  <form class="controls" action="/calendar" method="get" hx-get="/calendar" hx-trigger="change">
+    <label>
+      <span>Year</span>
+      <select name="year">
+        {% for option in years %}<option value="{{ option }}" {% if option == year %}selected{% endif %}>{{ option }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>
+      <span>Vacation days, at most</span>
+      <select name="max_vacation">
+        {% for option in max_vacation_choices %}<option value="{{ option }}" {% if option == max_vacation %}selected{% endif %}>{{ option }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>
+      <span>Shortest trip</span>
+      <select name="min_days">
+        {% for option in min_days_choices %}<option value="{{ option }}" {% if option == min_days %}selected{% endif %}>{{ option }} days</option>{% endfor %}
+      </select>
+    </label>
+    <noscript><button type="submit">Update</button></noscript>
+  </form>
+</section>
+{% include "_planner.html" %}
+{% endblock %}

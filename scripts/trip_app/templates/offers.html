@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+{% block title %}Offers · Trip planner{% endblock %}
+{% block content %}
+<section class="page-head">
+  <div>
+    <h1>Offers</h1>
+    <p class="muted">Deals published by the sources, saved on this computer every time you fetch. Prices are what the source published: check them on the airline's site before booking.</p>
+  </div>
+</section>
+
+<section class="card fetch-card">
+  <form class="fetch-form" method="post" action="/offers/fetch"
+        hx-post="/offers/fetch" hx-target="#fetch-status" hx-select="#fetch-status"
+        hx-push-url="false" hx-indicator="#fetch-status">
+    <label>
+      <span>Source</span>
+      <select name="source">
+        {% for name, source in sources.items() %}<option value="{{ name }}">{{ name }} · {{ source.description }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>
+      <span>Listing pages</span>
+      <select name="pages">
+        {% for option in range(1, max_pages + 1) %}<option value="{{ option }}">{{ option }}</option>{% endfor %}
+      </select>
+    </label>
+    <label class="check">
+      <input type="checkbox" name="refresh" value="1">
+      <span>Ignore pages cached in the last hour</span>
+    </label>
+    <button class="button primary" type="submit">Fetch offers</button>
+  </form>
+  {% include "_fetch_status.html" %}
+  <p class="fine-print">Requests follow each site's robots.txt, wait at least 2 seconds between pages, and stop if a site shows a bot check.</p>
+</section>
+
+<form class="filters" action="/offers" method="get"
+      hx-get="/offers" hx-trigger="input delay:350ms">
+  <label><span>From</span><input type="search" name="origin" value="{{ origin }}" placeholder="City or airport" autocomplete="off"></label>
+  <label><span>To</span><input type="search" name="destination" value="{{ destination }}" placeholder="City or country" autocomplete="off"></label>
+  <label><span>Max price</span><input type="number" name="max_price" value="{{ max_price }}" min="0" step="1" inputmode="numeric" placeholder="Any"></label>
+  <label><span>Depart from</span><input type="date" name="depart_from" value="{{ depart_from }}"></label>
+  <label><span>Depart by</span><input type="date" name="depart_to" value="{{ depart_to }}"></label>
+  <label><span>Return from</span><input type="date" name="return_from" value="{{ return_from }}"></label>
+  <label><span>Return by</span><input type="date" name="return_to" value="{{ return_to }}"></label>
+  <label><span>Days, at least</span><input type="number" name="min_days" value="{{ min_days }}" min="1" step="1" placeholder="Any"></label>
+  <label><span>Days, at most</span><input type="number" name="max_days" value="{{ max_days }}" min="1" step="1" placeholder="Any"></label>
+  <label>
+    <span>Show</span>
+    <select name="scope">
+      <option value="latest" {% if scope == "latest" %}selected{% endif %}>Latest fetch</option>
+      <option value="all" {% if scope == "all" %}selected{% endif %}>Everything saved</option>
+    </select>
+  </label>
+  <label>
+    <span>Sort by</span>
+    <select name="sort">
+      <option value="price" {% if sort == "price" %}selected{% endif %}>Lowest price</option>
+      <option value="newest" {% if sort == "newest" %}selected{% endif %}>Newest</option>
+    </select>
+  </label>
+  <noscript><button type="submit">Filter</button></noscript>
+</form>
+
+<div id="view" hx-get="/offers?{{ query }}" hx-trigger="offers-updated from:body" hx-push-url="false">
+  <p class="result-count">
+    <strong>{{ offers | length }}</strong> offer{{ "s" if offers | length != 1 }}
+    {% if scope == "latest" %}from the latest fetch{% else %}saved{% endif %}
+    {% if origin or destination or max_price or has_date_filters %}matching your filters{% endif %}
+  </p>
+
+  {% if searches %}
+  <p class="search-links">
+    Search these dates by hand:
+    {% for link in searches %}<a href="{{ link.url }}" target="_blank" rel="noopener noreferrer">{{ link.site }} ↗</a>{% endfor %}
+    <span class="muted">· add what you find with <code>trip-offers manual</code></span>
+  </p>
+  {% endif %}
+
+  {% set back = "/offers?" ~ query %}
+  {% if offers %}
+  <ul class="deals">
+    {% for saved in offers %}{% include "_deal.html" %}{% endfor %}
+  </ul>
+  {% elif saved_offers and not unconfirmed %}
+  <section class="card empty">
+    <p>No offers match. Clear a filter, or choose <em>Everything saved</em>.</p>
+  </section>
+  {% else %}
+  <section class="card empty">
+    <h2>No offers yet</h2>
+    <p class="muted">Pick a source and press <em>Fetch offers</em>. What it finds is saved here, so you can compare prices over time.</p>
+  </section>
+  {% endif %}
+
+  {% if unconfirmed %}
+  <section class="unconfirmed">
+    <h2>Dates not confirmed <span class="muted">· {{ unconfirmed | length }}</span></h2>
+    <p class="muted">These match everything else, but their source doesn't publish travel dates. Check the dates on the deal before counting on them.</p>
+    <ul class="deals">
+      {% for saved in unconfirmed %}{% include "_deal.html" %}{% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+
+  {% if recent %}
+  <section class="card history">
+    <h2>Recent fetches</h2>
+    <table>
+      <thead><tr><th scope="col">When</th><th scope="col">Source</th><th scope="col">Pages</th><th scope="col">Result</th></tr></thead>
+      <tbody>
+        {% for fetch in recent %}
+        <tr>
+          <td title="{{ fetch.started_at | local_time }}">{{ fetch.started_at | ago }}</td>
+          <td>{{ fetch.source }}</td>
+          <td>{{ fetch.pages }}</td>
+          <td>
+            {% if fetch.status == "ok" %}<span class="tag free">{{ fetch.offer_count }} offers</span>
+            {% elif fetch.status == "running" %}<span class="tag selected-tag">Running</span>
+            {% else %}<span class="tag vacation" title="{{ fetch.message }}">{{ fetch.status | capitalize }}</span>{% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <form method="post" action="/offers/clear" class="clear-form"
+          onsubmit="return confirm('Delete every saved offer and fetch from this computer? This cannot be undone.')">
+      <p class="fine-print">{{ saved_offers }} offer{{ "s" if saved_offers != 1 }} and {{ fetch_count }} fetch{{ "es" if fetch_count != 1 }} saved on this computer.</p>
+      <button type="submit" class="button danger">Delete saved offers</button>
+    </form>
+  </section>
+  {% endif %}
+
+  <section class="card currency">
+    <h2>Prices in your currency</h2>
+    <form method="post" action="/settings/currency" class="currency-form">
+      <label><span>Also show in</span><input type="text" name="show_in" value="{{ exchange.target if exchange else '' }}" placeholder="MXN" maxlength="3" autocomplete="off"></label>
+      <label><span>Rates (per 1 unit)</span><input type="text" name="rates" value="{% if exchange %}{% for code, rate in exchange.rates | dictsort %}{{ code }}={{ rate }}{{ ', ' if not loop.last }}{% endfor %}{% endif %}" placeholder="USD=18.6" autocomplete="off"></label>
+      <label><span>Checked on</span><input type="date" name="as_of" value="{{ exchange.as_of.isoformat() if exchange and exchange.as_of else '' }}"></label>
+      <button type="submit" class="button">Save</button>
+    </form>
+    <p class="fine-print">{% if exchange %}Converted prices are estimates at these rates{% if exchange.as_of %}, checked {{ exchange.as_of | short_date }}, {{ exchange.as_of.year }}{% endif %}. Update them when they move.{% else %}Leave "Also show in" empty to show prices only as published. For MXN the rate starts at USD=18.6.{% endif %}</p>
+  </section>
+</div>
+{% endblock %}

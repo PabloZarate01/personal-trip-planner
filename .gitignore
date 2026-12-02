@@ -1,0 +1,34 @@
+# Secrets and local config
+.env
+.env.*
+!.env.example
+# Personal settings (see `trip-planner paths`)
+calendar.toml
+app.toml
+offers.toml
+# Hand-written test data with made-up offers, not personal settings
+!tests/fixtures/manual/offers.toml
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Scraper output and cache (may contain personal search history)
+data/
+cache/
+*.sqlite
+*.db
+
+# Editors and OS
+.DS_Store
+.idea/
+.vscode/
+
+# Tooling
+.pytest_cache/
+.ruff_cache/
+build/
+dist/
+*.egg-info/

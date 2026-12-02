@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}{{ trip.title }} · Trip planner{% endblock %}
+{% block content %}
+<div id="view">
+<p class="crumbs"><a href="/trips">← Trips</a></p>
+<section class="page-head trip-head">
+  <div>
+    <h1>{{ trip.title }}</h1>
+    <p class="trip-facts big">
+      {% if trip.destination and trip.destination != trip.title %}<span>{% if trip.origin %}{{ trip.origin }} → {% endif %}{{ trip.destination }}</span>{% endif %}
+      {% if trip.start %}<span>{{ trip.start | date_range(trip.end) }}</span>{% endif %}
+      {% if trip.days %}<span>{{ trip.days }} days</span>{% endif %}
+      {% if trip.vacation_days %}<span><a href="/calendar?year={{ trip.start.year if trip.start else trip.vacation_days[0].year }}">{{ trip.vacation_days | length }} vacation day{{ "s" if trip.vacation_days | length != 1 }}</a>: {{ trip.vacation_days | dates }}</span>{% endif %}
+      {% if trip.travelers %}<span>{{ trip.travelers }} traveler{{ "s" if trip.travelers != 1 }}</span>{% endif %}
+      {% if trip.budget_total is not none %}<span>Budget {{ trip.budget_total | money(trip.currency) }}</span>{% endif %}
+      {% if trip.status %}<span class="tag status-{{ trip.status }}">{{ trip.status | capitalize }}</span>{% endif %}
+    </p>
+  </div>
+  <div class="head-actions">
+    <a class="button ghost" href="{{ here }}" hx-get="{{ here }}">Refresh</a>
+    <a class="button" href="{{ obsidian }}">Open in Obsidian</a>
+  </div>
+  {# Reloads the page when a note in the trip folder changes. Quiet while the tab is hidden. #}
+  <span hidden hx-get="/trips/{{ trip.slug | urlencode }}/-/stamp?seen={{ stamp }}"
+        hx-trigger="every 4s [document.visibilityState === 'visible']"
+        hx-swap="none" hx-push-url="false" hx-indicator="this" hx-select="unset"></span>
+</section>
+
+{% if trip.warnings %}
+<div class="notice" role="note">
+  {% for warning in trip.warnings %}<p>⚠ {{ warning }}</p>{% endfor %}
+</div>
+{% endif %}
+
+{% if offers or searches %}
+<section class="trip-flights">
+  <h2>Flights</h2>
+  {% if searches %}
+  <p class="search-links">
+    Search {{ trip.start | date_range(trip.end) }} by hand:
+    {% for link in searches %}<a href="{{ link.url }}" target="_blank" rel="noopener noreferrer">{{ link.site }} ↗</a>{% endfor %}
+  </p>
+  {% endif %}
+  {% if offers %}
+  <ul class="deals">
+    {% for saved in offers %}{% include "_deal.html" %}{% endfor %}
+  </ul>
+  {% else %}
+  <p class="muted">No offers linked yet. Link one from the <a href="/offers">Offers</a> page.</p>
+  {% endif %}
+</section>
+{% endif %}
+
+<nav class="tabs" aria-label="Views and notes">
+  {% set base = "/trips/" ~ (trip.slug | urlencode) %}
+  <a href="{{ base }}" hx-get="{{ base }}" {% if view == "missing" %}aria-current="page"{% endif %}>What's missing{% if missing and missing.items %} <span class="count">{{ missing.items | length }}</span>{% endif %}</a>
+  <a href="{{ base }}/-/timeline" hx-get="{{ base }}/-/timeline" {% if view == "timeline" %}aria-current="page"{% endif %}>Timeline</a>
+  <span class="tab-gap" aria-hidden="true"></span>
+  {% for item in trip.notes %}
+  {% set href = "/trips/" ~ (trip.slug | urlencode) ~ "/" ~ (item.name | urlencode) %}
+  <a href="{{ href }}" hx-get="{{ href }}" {% if note and item.name == note.name %}aria-current="page"{% endif %}>{{ item.label }}</a>
+  {% endfor %}
+</nav>
+
+{% if note %}
+<article class="card prose">
+  {{ html | safe }}
+</article>
+<p class="fine-print">From <code>{{ note.path.name }}</code>. Edit it in Obsidian; this page reloads when the note changes.</p>
+{% elif view == "timeline" %}
+{% include "_timeline.html" %}
+{% else %}
+{% include "_missing.html" %}
+{% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,152 @@
+{# The trip day by day, from the itinerary's day headings, grouped by where the nights are spent. #}
+{% set base = "/trips/" ~ (trip.slug | urlencode) %}
+{% set icons = {"flight": "✈️", "transit": "🚆", "border": "🛂", "stay": "🛏️", "alternative": "↪", "note": ""} %}
+{% set days = itinerary.days %}
+{% set with_alt = days | selectattr("alternatives") | list | length %}
+{% set to_check = days | sum(attribute="to_check") %}
+
+{% macro day_state(day) -%}
+  {%- if day.day -%}
+    {%- set last = day.end or day.day -%}
+    {{ "past" if last < today else ("today" if day.day <= today <= last else "") }}
+  {%- endif -%}
+{%- endmacro %}
+
+{% macro source_link(source) -%}
+<a class="source" href="{{ base }}/{{ source.note | urlencode }}#L{{ source.line }}" title="{{ source.note }}.md, line {{ source.line }}">
+  <svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14"><path d="M4 1.75h5.2L12.5 5v9.25H4zM9 1.75V5.2h3.5M6.2 8.2h4M6.2 10.7h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/></svg>
+  <span class="visually-hidden">{{ source.note }}.md:{{ source.line }}</span>
+</a>
+{%- endmacro %}
+
+<section class="timeline">
+  <div class="missing-head">
+    <h2>Timeline</h2>
+    <p class="muted">
+      {{ days | length }} day{{ "s" if days | length != 1 }}
+      {%- if with_alt %} · {{ with_alt }} with a plan B{% endif %}
+      {%- if to_check %} · {{ to_check }} time{{ "s" if to_check != 1 }} to verify{% endif %}
+    </p>
+  </div>
+
+  {% if days %}
+  {% if days | selectattr("day") | list | length > 1 %}
+  <nav class="day-strip" aria-label="Jump to a day">
+    {% for stage in stages %}
+    <ol class="strip-stage"{% if stage.place %} title="{{ stage.place }}"{% endif %}>
+      {% for day in stage.days if day.day %}
+      {% set state = day_state(day) %}
+      <li>
+        <a class="strip-day{% if state %} {{ state }}{% endif %}{% if day.to_check %} has-check{% endif %}" href="#day-{{ day.day.isoformat() }}"{% if state == "today" %} aria-current="date"{% endif %}>
+          <span class="dow">{{ day.day.strftime("%a")[:2] }}</span>
+          <strong>{{ day.day.day }}{% if day.end %}<small>–{{ day.end.day }}</small>{% endif %}</strong>
+          <span class="visually-hidden">{{ day.day | date_range(day.end) }}{% if day.title %}: {{ day.title }}{% endif %}</span>
+        </a>
+      </li>
+      {% endfor %}
+    </ol>
+    {% endfor %}
+  </nav>
+  {% endif %}
+
+  <div class="stages">
+    {% for stage in stages %}
+    <section class="stage">
+      {% if stage.place %}
+      <header class="stage-head">
+        <div class="stage-title">
+          <h3>{{ stage.place }}</h3>
+          {% if stage.nights %}<span class="muted">{{ stage.nights }} night{{ "s" if stage.nights != 1 }}</span>{% endif %}
+        </div>
+        {% if stage.stay %}
+        {% set stay = stage.stay %}
+        <div class="stay{% if not stay.open %} booked{% endif %}">
+          <span class="stay-icon" aria-hidden="true">🛏️</span>
+          <a class="stay-item" href="{{ base }}/reservations{% if stay.line %}#L{{ stay.line }}{% endif %}">{{ stay.item }}</a>
+          <span class="tag stay-status">{{ stay.status | capitalize }}</span>
+          {% if stay.notes %}
+          <details class="more stay-notes"><summary>Details</summary><span class="more-body">{{ stay.notes }}</span></details>
+          {% endif %}
+        </div>
+        {% endif %}
+      </header>
+      {% endif %}
+
+      <ol class="days">
+        {% for day in stage.days %}
+        {% set state = day_state(day) %}
+        <li class="tl-day card{% if state %} {{ state }}{% endif %}{% if day.to_check %} has-check{% endif %}"{% if day.day %} id="day-{{ day.day.isoformat() }}"{% endif %}>
+          <div class="day-date" aria-hidden="true">
+            {% if day.day %}
+            <span class="dow">{{ day.day.strftime("%a") }}</span>
+            <strong{% if day.end %} class="range"{% endif %}>{{ day.day.day }}{% if day.end %}<small>–{{ day.end.day }}</small>{% endif %}</strong>
+            <span class="mon">{{ day.day.strftime("%b") }}</span>
+            {% else %}<strong>?</strong>{% endif %}
+          </div>
+          <div class="day-body">
+            <header class="day-head">
+              <h4>
+                {% if day.day %}<span class="visually-hidden">{{ day.day | date_range(day.end) }}: </span>{% endif %}
+                {{ day.title or (day.day | short_date if day.day else "Day") }}
+              </h4>
+              {% if state == "today" %}<span class="tag today-tag">Today</span>{% endif %}
+              {% for tag in day.tags %}<span class="tag day-tag">{{ tag }}</span>{% endfor %}
+              {% if day.alternatives %}<span class="tag alt-tag">Alt.</span>{% endif %}
+              {% if day.to_check %}<span class="tag verify-tag">Verify {{ day.to_check }}</span>{% endif %}
+              {{ source_link(day.source) }}
+            </header>
+            {% if day.plan %}
+            <ol class="entries">
+              {% for entry in day.plan %}
+              <li class="entry kind-{{ entry.kind }}{% if entry.needs_check %} check{% endif %}">
+                <span class="time{% if entry.time_kind %} {{ entry.time_kind }}{% endif %}">{{ entry.time or "" }}</span>
+                <span class="mark" aria-hidden="true">{{ icons.get(entry.kind, "") }}</span>
+                <span class="what">
+                  <span class="text">{{ entry.text }}</span>
+                  {% if entry.needs_check %}<span class="tag verify-tag">Verify</span>{% endif %}
+                  {% if entry.detail %}<span class="detail">{{ entry.detail }}</span>{% endif %}
+                </span>
+              </li>
+              {% endfor %}
+            </ol>
+            {% endif %}
+            {% if day.alternatives %}
+            <details class="plan-b">
+              <summary>Plan B <span class="muted">({{ day.alternatives | length }})</span></summary>
+              <ul>
+                {% for entry in day.alternatives %}
+                <li>{% if entry.time %}<span class="time">{{ entry.time }}</span> {% endif %}{{ entry.text }}{% if entry.detail %} <span class="detail">{{ entry.detail }}</span>{% endif %}{% if entry.needs_check %} <span class="tag verify-tag">Verify</span>{% endif %}</li>
+                {% endfor %}
+              </ul>
+            </details>
+            {% endif %}
+            {% if day.sleep %}<p class="sleep"><span aria-hidden="true">🌙</span> Night: {{ day.sleep }}</p>{% endif %}
+          </div>
+        </li>
+        {% endfor %}
+      </ol>
+    </section>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="card muted">No days found in the notes. This page reads a <code>##</code> heading per day, such as
+    <code>## Sábado 17 · Lisboa → Oporto</code> or <code>## Day 1 · Thu Apr 22</code>, with a
+    <code>Hora | Qué | Detalle</code> table or a list under it; or <code>**Día 1:**</code> lines under
+    <code>## Itinerario</code>.</p>
+  {% endif %}
+</section>
+
+{% if itinerary.warnings %}
+<section class="card format-warnings">
+  <h2>Couldn't read</h2>
+  <ul>
+    {% for warning in itinerary.warnings %}
+    <li>
+      <a class="source" href="{{ base }}/{{ warning.source.note | urlencode }}#L{{ warning.source.line }}">{{ warning.source.note }}.md:{{ warning.source.line }}</a>
+      {% if warning.section %}<strong>{{ warning.section }}</strong> ·{% endif %}
+      {{ warning.message }}
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}

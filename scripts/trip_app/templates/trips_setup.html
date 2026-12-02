@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Trips folder · Trip planner{% endblock %}
+{% block content %}
+<div id="view">
+  <section class="card narrow">
+    <h1>{{ "Change your trips folder" if changing else "Where are your trips?" }}</h1>
+    <p>The travel-planner-pro skill saves each trip as a folder of notes, usually in
+      <code>trips/</code> inside your Obsidian vault. Tell the app where that folder is. It only
+      reads it; it never changes your notes.</p>
+    {% if error %}<p class="form-error" role="alert">{{ error }}</p>{% endif %}
+    <form method="post" action="/trips/settings" class="stack-form">
+      <label>
+        <span>Trips folder</span>
+        <input type="text" name="trips_dir" value="{{ value }}" placeholder="~/Obsidian/My vault/trips" required autocomplete="off" spellcheck="false">
+      </label>
+      <button class="button primary" type="submit">Save</button>
+    </form>
+    <p class="fine-print">Saved to <code>{{ settings_path }}</code>, outside the repository.
+      You can also set <code>TRIP_PLANNER_TRIPS_DIR</code> instead.</p>
+  </section>
+</div>
+{% endblock %}

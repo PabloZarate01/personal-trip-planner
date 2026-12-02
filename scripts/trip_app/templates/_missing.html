@@ -1,0 +1,53 @@
+{# Everything the trip still needs, from all of its notes. Each item links to its line. #}
+{% set base = "/trips/" ~ (trip.slug | urlencode) %}
+<section class="card missing">
+  <div class="missing-head">
+    <h2>What's missing</h2>
+    <p class="muted">
+      {{ missing.items | length }} open item{{ "s" if missing.items | length != 1 }}
+      {% if missing.total_tasks %}· {{ missing.done }} of {{ missing.total_tasks }} to-dos done{% endif %}
+    </p>
+  </div>
+  {% if missing.items %}
+  <ol class="missing-list">
+    {% for item in missing.items %}
+    {% set days = (item.due - today).days if item.due else none %}
+    <li class="kind-{{ item.kind }}{% if days is not none %} {{ 'overdue' if days < 0 else ('soon' if days <= 7 else '') }}{% endif %}">
+      <span class="when">
+        {% if item.due %}
+        <strong>{{ item.due | short_date }}</strong>
+        <small>{% if days < 0 %}{{ -days }} day{{ "s" if days != -1 }} late{% elif days == 0 %}today{% elif days == 1 %}tomorrow{% else %}in {{ days }} days{% endif %}</small>
+        {% else %}
+        <small>No date</small>
+        {% endif %}
+      </span>
+      <span class="what">
+        <span class="tag kind">{{ item.label }}</span>
+        {{ item.text }}
+        {% if item.detail %}<span class="muted">· {{ item.detail }}</span>{% endif %}
+      </span>
+      <a class="source" href="{{ base }}/{{ item.source.note | urlencode }}#L{{ item.source.line }}">{{ item.source.note }}.md:{{ item.source.line }}</a>
+    </li>
+    {% endfor %}
+  </ol>
+  {% else %}
+  <p class="muted">Nothing missing found in the notes. This page reads unchecked boxes under
+    <code>## Pendientes</code>, times to verify under <code>## Horarios verificados</code> and
+    <code>## Itinerario</code>, reminders under <code>## Flujo</code>, and the reservations table.</p>
+  {% endif %}
+</section>
+
+{% if missing.warnings %}
+<section class="card format-warnings">
+  <h2>Couldn't read</h2>
+  <ul>
+    {% for warning in missing.warnings %}
+    <li>
+      <a class="source" href="{{ base }}/{{ warning.source.note | urlencode }}#L{{ warning.source.line }}">{{ warning.source.note }}.md:{{ warning.source.line }}</a>
+      {% if warning.section %}<strong>{{ warning.section }}</strong> ·{% endif %}
+      {{ warning.message }}
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}

@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en-US">
+<head>
+<meta charset="UTF-8">
+<title>The Flight Deal | Page 9</title>
+</head>
+<body>
+<!-- Hand-written fixture that mirrors the real listing markup to cover edge cases. -->
+<div class="posts-container relative grid">
+<div class="row">
+
+<!-- Relative link, one-way trip, euro price with cents, no categories. -->
+<div class="col-sm-6">
+	<article class="post grid-post">
+		<div class="entry-header">
+			<h2 class="entry-title font-2"><a href="/2026/11/01/example-air-madrid-lisbon/">Example Air: Madrid &#8211; Lisbon, Portugal. &euro;49.99. One Way, including all Taxes</a></h2>
+		</div>
+		<div class="entry-meta clearfix font-2">
+			<div class="entry-date"><span class="date">November 1, 2026 </span></div>
+		</div>
+	</article>
+</div>
+
+<!-- Site news, not a deal: kept, with no parsed fields. Date is missing. -->
+<div class="col-sm-6">
+	<article class="post grid-post">
+		<div class="entry-header">
+			<div class="entry-category font-2">
+				<ul class="post-categories"><li><a href="https://www.theflightdeal.com/category/site-news/" rel="category tag">Site News</a></li></ul>
+			</div>
+			<h2 class="entry-title font-2"><a href="https://www.theflightdeal.com/2026/10/30/site-news/">Site News: our newsletter has moved</a></h2>
+		</div>
+	</article>
+</div>
+
+<!-- No title link: skipped. -->
+<div class="col-sm-6">
+	<article class="post grid-post">
+		<div class="entry-header"><h2 class="entry-title font-2">Placeholder</h2></div>
+	</article>
+</div>
+
+<!-- Link to another site: skipped. -->
+<div class="col-sm-6">
+	<article class="post grid-post">
+		<div class="entry-header">
+			<h2 class="entry-title font-2"><a href="https://ads.example/promo">Sponsor: Paris &#8211; Rome. $10. Roundtrip</a></h2>
+		</div>
+	</article>
+</div>
+
+<!-- Unparseable date. -->
+<div class="col-sm-6">
+	<article class="post grid-post">
+		<div class="entry-header">
+			<h2 class="entry-title font-2"><a href="https://www.theflightdeal.com/2026/10/29/x/">Example Air: Denver &#8211; Calgary, Canada. C$199. Roundtrip, including all Taxes</a></h2>
+		</div>
+		<div class="entry-meta clearfix font-2">
+			<div class="entry-date"><span class="date">Smarch 40, 2026</span></div>
+		</div>
+	</article>
+</div>
+
+</div>
+<!-- Last page: there is no "Older Posts" link. -->
+<div class="entry-pagination clearfix">
+	<div class="prev-post"><a href="https://www.theflightdeal.com/page/8/" class="font-2">Newer Posts</a></div>
+	<div class="next-post"></div>
+</div>
+</div>
+</body>
+</html>
