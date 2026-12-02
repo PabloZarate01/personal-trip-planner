@@ -35,9 +35,8 @@ If a non-essential detail is missing, assume a sensible value, state the assumpt
 
 When the dates are flexible and the traveler works on a schedule, start from their days off:
 - If the `trip-calendar` command from this repository is available, run `trip-calendar windows --year <year> --format markdown`, adding `--max-vacation <days>` if they said how many vacation days they can use. If it reports a missing config, offer to run `trip-calendar init` and help them fill in their weekend days, vacation days and sources of days off. Never invent an employer's holidays.
-- Otherwise, ask which days off their employer observes (public, religious or company holidays) and how many vacation days they can use.
+- Otherwise, ask which days off their employer gives (public holidays, such as the US or Mexican ones, or company days off) and how many vacation days they can use.
 - Propose two or three windows, cheapest in vacation days first. For each, give the dates, the length, and the exact vacation days to request.
-- If the traveler observes holidays that restrict travel, schedule no transport on those days.
 - Remind them to confirm the days off before booking.
 
 ## Phase 1: Research with current data
