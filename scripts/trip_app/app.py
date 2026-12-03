@@ -12,7 +12,7 @@ from typing import Annotated, Any
 
 from fastapi import FastAPI, Query, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import HTMLResponse, RedirectResponse, Response
+from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
@@ -137,6 +137,11 @@ def create_app(
     @app.get("/")
     def home() -> RedirectResponse:
         return RedirectResponse("/calendar", status_code=307)
+
+    @app.get("/favicon.ico", include_in_schema=False)
+    def favicon() -> FileResponse:
+        # Browsers ask for this path before reading the page's <link rel="icon">.
+        return FileResponse(HERE / "static" / "apple-touch-icon.png", media_type="image/png")
 
     @app.get("/calendar", response_class=HTMLResponse)
     def calendar_page(
