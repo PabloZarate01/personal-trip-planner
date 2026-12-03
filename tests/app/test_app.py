@@ -129,3 +129,14 @@ def test_static_files_are_served(ics_config: Path) -> None:
     client = _client(ics_config)
     assert client.get("/static/app.css").status_code == 200
     assert client.get("/static/vendor/htmx-2.0.11.min.js").status_code == 200
+
+
+def test_pages_have_a_favicon(ics_config: Path) -> None:
+    client = _client(ics_config)
+    page = client.get("/calendar").text
+    assert '<link rel="icon" href="/static/favicon.svg"' in page
+    assert '<link rel="apple-touch-icon" href="/static/apple-touch-icon.png"' in page
+    assert client.get("/static/favicon.svg").headers["content-type"].startswith("image/svg+xml")
+    icon = client.get("/favicon.ico")
+    assert icon.status_code == 200
+    assert icon.headers["content-type"] == "image/png"

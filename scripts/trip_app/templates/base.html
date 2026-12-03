@@ -5,6 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Trip planner{% endblock %}</title>
   <meta name="htmx-config" content='{"responseHandling": [{"code": "204", "swap": false}, {"code": ".*", "swap": true}]}'>
+  <link rel="icon" href="{{ url_for('static', path='favicon.svg').path }}" type="image/svg+xml">
+  <link rel="icon" href="{{ url_for('static', path='apple-touch-icon.png').path }}" type="image/png" sizes="180x180">
+  <link rel="apple-touch-icon" href="{{ url_for('static', path='apple-touch-icon.png').path }}">
   <link rel="stylesheet" href="{{ url_for('static', path='app.css').path }}?v={{ asset_version }}">
   <script src="{{ url_for('static', path='vendor/htmx-2.0.11.min.js').path }}" defer></script>
 </head>
